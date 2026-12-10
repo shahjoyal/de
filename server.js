@@ -1,3 +1,4 @@
+
 require('dotenv').config();
 const express=require('express'),mongoose=require('mongoose'),multer=require('multer'),nodemailer=require('nodemailer'),jwt=require('jsonwebtoken');
 const E=process.env,app=express();
@@ -14,6 +15,17 @@ const wrap=f=>(req,res)=>f(req,res).catch(e=>{console.error(e);res.status(500).j
 
 const mailer=E.SMTP_HOST?nodemailer.createTransport({host:E.SMTP_HOST,port:+E.SMTP_PORT||587,secure:+E.SMTP_PORT===465,auth:{user:E.SMTP_USER,pass:E.SMTP_PASS}}):null;
 const send=async(to,subject,text)=>{if(!mailer||!to)return;try{await mailer.sendMail({from:E.FROM_EMAIL,to,subject,text})}catch(e){console.error('Mail failed:',e.message)}};
+
+// Database connection middleware for Vercel
+app.use('/api',async(req,res,next)=>{
+ try{
+  await connectDB();
+  next();
+ }catch(e){
+  console.error('Mongo connection failed:',e.message);
+  res.status(500).json({error:'Database connection failed'});
+ }
+});
 
 // Public
 app.get('/api/config',(q,r)=>r.json({whatsapp:E.WHATSAPP_NUMBER||''}));
@@ -71,10 +83,34 @@ const demo=[
  ['High Tear Strength Silicone','TearMax 60 HT','Tough silicone that survives hundreds of demoulds.'],
  ['Fast Cure Silicone','QuickSet 10 Fast Cure','Demould in 30 minutes. Built for high-volume production.'],
  ['Primers','BondPrime P-100','Primer that bonds silicone to metal, glass and plastics.']];
-mongoose.connect(E.MONGO_URI).then(async()=>{
- if(!(await Product.countDocuments()))await Product.insertMany(demo.map(([category,name,short],i)=>({category,name,short,
-  description:short+' Supplied with a technical datasheet and MSDS. Replace this demo text from the admin panel.',
-  features:['Consistent batch quality','Excellent flow and de-airing','Long mould life','Low shrinkage'],
-  applications:['Mould making','Electronics potting','Gaskets & seals','Prototyping'],packSizes:['1 kg','5 kg','20 kg'],price:'On request',images:[img('dhruv'+i)],featured:i<3})));
- app.listen(E.PORT||3000,()=>console.log('Running on http://localhost:'+(E.PORT||3000)));
-}).catch(e=>console.error('Mongo connection failed:',e.message));
+
+// Cached MongoDB connection for local and Vercel deployment
+let dbPromise=null;
+
+const connectDB=async()=>{
+ if(!dbPromise){
+  dbPromise=mongoose.connect(E.MONGO_URI).then(async()=>{
+   if(!(await Product.countDocuments()))await Product.insertMany(demo.map(([category,name,short],i)=>({category,name,short,
+    description:short+' Supplied with a technical datasheet and MSDS. Replace this demo text from the admin panel.',
+    features:['Consistent batch quality','Excellent flow and de-airing','Long mould life','Low shrinkage'],
+    applications:['Mould making','Electronics potting','Gaskets & seals','Prototyping'],packSizes:['1 kg','5 kg','20 kg'],price:'On request',images:[img('dhruv'+i)],featured:i<3})));
+
+   console.log('MongoDB connected successfully');
+   return mongoose.connection;
+  }).catch(e=>{
+   dbPromise=null;
+   throw e;
+  });
+ }
+ return dbPromise;
+};
+
+// Start server only when running locally
+if(!process.env.VERCEL){
+ connectDB().then(()=>{
+  app.listen(E.PORT||3000,()=>console.log('Running on http://localhost:'+(E.PORT||3000)));
+ }).catch(e=>console.error('Mongo connection failed:',e.message));
+}
+
+// Export Express application for Vercel
+module.exports=app;
