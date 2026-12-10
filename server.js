@@ -48,9 +48,11 @@ app.post('/api/enquiry',wrap(async(q,r)=>{
  if(!name||!phone)return r.status(400).json({error:'Name and phone are required'});
  const e=await Enquiry.create({name,phone,email,company,message,product});
  const body=`New enquiry\n\nName: ${name}\nPhone: ${phone}\nEmail: ${email||'-'}\nCompany: ${company||'-'}\nProduct: ${product||'-'}\n\n${message||''}`;
- send(E.ADMIN_EMAIL||E.FROM_EMAIL,`New enquiry from ${name}`,body);
- if(email)send(email,'We received your enquiry - Dhruv Enterprises',`Hi ${name},\n\nThank you for contacting Dhruv Enterprises. Our team will reach out to you shortly.`);
- r.json({ok:true,id:e._id});
+await Promise.all([
+  send(E.ADMIN_EMAIL||E.FROM_EMAIL,`New enquiry from ${name}`,body),
+  email&&send(email,'We received your enquiry - Dhruv Enterprises',`Hi ${name},\n\nThank you for contacting Dhruv Enterprises. Our team will reach out to you shortly.`)
+]);
+r.json({ok:true,id:e._id});
 }));
 app.post('/api/subscribe',wrap(async(q,r)=>{await Subscriber.updateOne({email:q.body.email},{email:q.body.email},{upsert:true});r.json({ok:true})}));
 
