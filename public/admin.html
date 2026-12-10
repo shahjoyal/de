@@ -1,0 +1,43 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Admin | Dhruv Enterprises</title><meta name="robots" content="noindex">
+<link rel="stylesheet" href="style.css">
+<style>body{background:var(--grey);padding:20px}.box{max-width:1000px;margin:0 auto 24px;background:#fff;border-radius:14px;padding:24px;border:1px solid var(--line)}
+.tabs{display:flex;gap:8px;margin-bottom:20px;flex-wrap:wrap}.tabs button{padding:9px 20px;border-radius:99px;border:1px solid var(--line);background:#fff;cursor:pointer;font:500 .95rem 'Public Sans'}.tabs button.on{background:var(--navy);color:#fff}
+table{width:100%;border-collapse:collapse;font-size:.9rem}td,th{padding:10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}.row{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+label{display:block;font-size:.85rem;font-weight:600;color:var(--navy);margin:12px 0 4px}.btn.red{background:#c0392b}.hide{display:none}small{color:#64748b}</style></head><body>
+<div class="box"><img src="logo.jpeg" style="height:44px;mix-blend-mode:multiply"><h2 style="margin-top:10px">Admin</h2></div>
+<div class="box" id="login"><h3>Sign in</h3><input id="u" placeholder="Username"><br><br><input id="p" type="password" placeholder="Password"><br><br><button class="btn" id="go">Sign in</button> <small id="err"></small></div>
+<div id="panel" class="hide"><div class="box"><div class="tabs"><button data-t="prods" class="on">Products</button><button data-t="enqs">Enquiries</button><button data-t="text">Website text</button><button data-t="news">Newsletter</button></div><div id="view"></div></div></div>
+<script>
+const $=s=>document.querySelector(s);let tok=sessionStorage.t||'';let prods=[];
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const api=async(u,m='GET',b)=>{const r=await fetch(u,{method:m,headers:{...(b&&!(b instanceof FormData)?{'Content-Type':'application/json'}:{}),Authorization:'Bearer '+tok},body:b instanceof FormData?b:b&&JSON.stringify(b)});const j=await r.json();if(!r.ok)throw new Error(j.error);return j};
+const up=async f=>{const fd=new FormData();fd.append('file',f);return(await api('/api/admin/upload','POST',fd)).url};
+$('#go').onclick=async()=>{try{tok=(await api('/api/admin/login','POST',{user:$('#u').value,pass:$('#p').value})).token;sessionStorage.t=tok;start()}catch(e){$('#err').textContent=e.message}};
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tabs button').forEach(x=>x.classList.remove('on'));b.classList.add('on');show(b.dataset.t)});
+function start(){$('#login').classList.add('hide');$('#panel').classList.remove('hide');show('prods')}
+async function show(t){const v=$('#view');
+ if(t==='prods'){prods=await fetch('/api/products').then(r=>r.json());v.innerHTML=`<button class="btn sm" onclick="edit()">+ Add product</button><div>${prods.map(p=>`<div class="row"><span><b>${esc(p.name)}</b><br><small>${esc(p.category)}</small></span><span><button class="btn sm ghost" onclick="edit('${p._id}')">Edit</button> <button class="btn sm red" onclick="del('${p._id}')">Delete</button></span></div>`).join('')}</div><div id="form"></div>`}
+ if(t==='enqs'){const e=await api('/api/admin/enquiries');v.innerHTML=`<div style="overflow:auto"><table><tr><th>Date</th><th>Name</th><th>Phone</th><th>Email</th><th>Product</th><th>Message</th><th></th></tr>${e.map(x=>`<tr><td>${new Date(x.createdAt).toLocaleString()}</td><td>${esc(x.name)}<br><small>${esc(x.company)}</small></td><td>${esc(x.phone)}</td><td>${esc(x.email)}</td><td>${esc(x.product)}</td><td>${esc(x.message)}</td><td><button class="btn sm red" onclick="api('/api/admin/enquiries/${x._id}','DELETE').then(()=>show('enqs'))">✕</button></td></tr>`).join('')||'<tr><td>No enquiries yet.</td></tr>'}</table></div>`}
+ if(t==='text'){const s=await fetch('/api/settings').then(r=>r.json());const k=[['heroSub','Home hero text'],['whoText','Who are we?'],['aboutText','About us text'],['address','Address'],['phone','Phone'],['email','Email'],['footerText','Footer text']];
+  v.innerHTML=k.map(([a,b])=>`<label>${b}</label><textarea id="s_${a}" rows="2">${esc(s[a])}</textarea>`).join('')+`<br><button class="btn" id="sv">Save text</button> <small id="sm"></small>`;
+  $('#sv').onclick=async()=>{await api('/api/admin/settings','PUT',Object.fromEntries(k.map(([a])=>[a,$('#s_'+a).value])));$('#sm').textContent='Saved'}}
+ if(t==='news'){v.innerHTML=`<label>Subject</label><input id="ns"><label>Message</label><textarea id="nt" rows="5"></textarea><br><br><button class="btn" id="nsend">Send to all subscribers</button> <small id="nm"></small>`;
+  $('#nsend').onclick=async()=>{if(!confirm('Send to all subscribers?'))return;const r=await api('/api/admin/newsletter','POST',{subject:$('#ns').value,text:$('#nt').value});$('#nm').textContent='Sent to '+r.sent}}}
+window.del=async id=>{if(confirm('Delete this product?')){await api('/api/admin/products/'+id,'DELETE');show('prods')}};
+window.edit=id=>{const p=prods.find(x=>x._id===id)||{images:[]};const L=a=>(a||[]).join('\n');
+ $('#form').innerHTML=`<hr style="margin:20px 0"><h3>${id?'Edit':'Add'} product</h3>
+ <label>Name</label><input id="f_name" value="${esc(p.name)}"><label>Category</label><input id="f_category" value="${esc(p.category)}" placeholder="e.g. Addition Cure Silicone Rubber">
+ <label>Short description (2 lines)</label><input id="f_short" value="${esc(p.short)}"><label>Description</label><textarea id="f_description" rows="3">${esc(p.description)}</textarea>
+ <label>Features (one per line)</label><textarea id="f_features" rows="3">${esc(L(p.features))}</textarea><label>Applications (one per line)</label><textarea id="f_applications" rows="3">${esc(L(p.applications))}</textarea>
+ <label>Pack sizes (one per line)</label><textarea id="f_packSizes" rows="2">${esc(L(p.packSizes))}</textarea><label>Price</label><input id="f_price" value="${esc(p.price)}">
+ <label>Images (URLs, one per line)</label><textarea id="f_images" rows="2">${esc(L(p.images))}</textarea><input type="file" id="fi" accept="image/*" multiple><small> Upload adds images to your GitHub repo</small>
+ <label>Datasheet PDF URL</label><input id="f_datasheet" value="${esc(p.datasheet)}"><input type="file" id="fd" accept=".pdf">
+ <label>MSDS PDF URL</label><input id="f_msds" value="${esc(p.msds)}"><input type="file" id="fm" accept=".pdf"><br><br><button class="btn" id="save">Save product</button> <small id="fm2"></small>`;
+ const hook=(inp,target,multi)=>$(inp).onchange=async e=>{$('#fm2').textContent='Uploading…';try{for(const f of e.target.files){const u=await up(f);const t=$(target);t.value=multi?(t.value?t.value+'\n':'')+u:u}$('#fm2').textContent='Uploaded'}catch(x){$('#fm2').textContent=x.message}};
+ hook('#fi','#f_images',1);hook('#fd','#f_datasheet');hook('#fm','#f_msds');
+ $('#save').onclick=async()=>{const g=k=>$('#f_'+k).value,ls=k=>g(k).split('\n').map(s=>s.trim()).filter(Boolean);
+  const b={name:g('name'),category:g('category'),short:g('short'),description:g('description'),price:g('price'),datasheet:g('datasheet'),msds:g('msds'),features:ls('features'),applications:ls('applications'),packSizes:ls('packSizes'),images:ls('images')};
+  try{await api('/api/admin/products'+(id?'/'+id:''),id?'PUT':'POST',b);show('prods')}catch(x){$('#fm2').textContent=x.message}};
+ $('#form').scrollIntoView({behavior:'smooth'})};
+if(tok)start();
+</script></body></html>
