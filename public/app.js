@@ -99,8 +99,38 @@ $('#yr').textContent=new Date().getFullYear();
 addEventListener('hashchange',route);
 
 (async()=>{
- try{[products,settings,cfg]=await Promise.all([api('/api/products'),api('/api/settings'),api('/api/config')])}catch(e){console.warn(e)}
- for(const k of['phone','email','address'])if(settings[k]){const el=$(`footer [data-key=${k}]`);if(el)el.textContent=settings[k]}
- if(settings.footerText)$('footer [data-key=footerText]').textContent=settings.footerText;
+ route();
+
+ const results=await Promise.allSettled([
+  api('/api/products'),
+  api('/api/settings'),
+  api('/api/config')
+ ]);
+
+ if(results[0].status==='fulfilled')
+  products=results[0].value;
+ else
+  console.error('Products API:',results[0].reason);
+
+ if(results[1].status==='fulfilled')
+  settings=results[1].value;
+ else
+  console.error('Settings API:',results[1].reason);
+
+ if(results[2].status==='fulfilled')
+  cfg=results[2].value;
+ else
+  console.error('Config API:',results[2].reason);
+
+ for(const k of['phone','email','address']){
+  if(settings[k]){
+   const el=$(`footer [data-key=${k}]`);
+   if(el)el.textContent=settings[k];
+  }
+ }
+
+ if(settings.footerText)
+  $('footer [data-key=footerText]').textContent=settings.footerText;
+
  route();
 })();
