@@ -2,7 +2,18 @@
 require('dotenv').config();
 const express=require('express'),mongoose=require('mongoose'),multer=require('multer'),nodemailer=require('nodemailer'),jwt=require('jsonwebtoken');
 const E=process.env,app=express();
-app.use(express.json());app.use(express.static('public'));
+const path = require('path');
+
+app.use(express.json());
+app.use(express.static(path.join(__dirname, 'public')));
+
+app.get('/', (req, res) => {
+    res.sendFile(path.join(__dirname, 'public', 'index.html'));
+});
+
+app.get('/admin', (req, res) => {
+    res.sendFile(path.join(__dirname, 'public', 'admin.html'));
+});
 
 const Product=mongoose.model('Product',new mongoose.Schema({name:String,category:String,short:String,description:String,
  features:[String],applications:[String],packSizes:[String],price:String,images:[String],datasheet:String,msds:String,featured:Boolean},{timestamps:true}));
