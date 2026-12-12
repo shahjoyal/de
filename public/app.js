@@ -26,7 +26,7 @@ home(){return`<div class="pt">
  <div class="stats"><div><b data-count="10">0</b>Years of experience</div><div><b data-count="150">0</b>Clients served</div><div><b data-count="25">0</b>Products</div></div></div></div></section>
 <section><div class="wrap"><div class="head rv"><h2>Our applications</h2><p>Where our silicones are used every day.</p></div><div class="grid">${applications.map((a,i)=>`<div class="card rv" style="--i:${i}"><div class="ic">${a[0]}</div><h3>${a[1]}</h3><p>${a[2]}</p></div>`).join('')}</div></div></section>
 <section class="alt"><div class="wrap"><div class="head rv"><h2>Why us?</h2></div><div class="grid">${why.map((a,i)=>`<div class="card rv" style="--i:${i}"><div class="ic">${a[0]}</div><h3>${a[1]}</h3><p>${a[2]}</p></div>`).join('')}</div></div></section>
-<section><div class="wrap"><div class="head rv"><h2>Featured products</h2><p>Click any product for features, datasheet and pack sizes.</p></div><div class="grid">${products.slice(0,6).map(card).join('')}</div>
+<section><div class="wrap"><div class="head rv"><h2>Featured products</h2><p>Click any product for features, datasheet and pack sizes.</p></div><div class="fp"><div class="fp-track">${products.slice(0,4).map((p,i)=>card(p,i).replace('card pc rv','card pc')).join('')}</div><button class="fp-btn prev" aria-label="Previous product">‹</button><button class="fp-btn next" aria-label="Next product">›</button></div>
  <p style="margin-top:36px" class="rv"><a class="btn" href="#/products">Explore all products</a></p></div></section>
 <section class="alt"><div class="wrap"><div class="head rv"><h2>Our clients</h2></div></div><div class="marq rv"><div class="track">${[...clients,...clients].map(c=>`<div class="logo">${c}</div>`).join('')}</div></div></section>
 <section><div class="wrap enq"><div class="rv"><h2>Want to enquire something else?</h2><p class="lead" style="margin-top:14px">Share your requirement and our team will reach out to you shortly.</p></div><div class="rv">${enqForm()}</div></div></section>
@@ -78,10 +78,26 @@ function bind(){
  $$('form.f').forEach(f=>f.onsubmit=async e=>{e.preventDefault();const d=Object.fromEntries(new FormData(f));d.product=f.dataset.prod;const b=$('button',f);b.disabled=true;b.textContent='Sending…';
   try{await api('/api/enquiry',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)});f.outerHTML='<div class="ok">Thank you! Our team will reach out to you shortly.</div>'}
   catch(err){b.disabled=false;b.textContent='Send enquiry';alert(err.message)}});
+ initCarousel();
  $$('[data-wa]').forEach(a=>{a.href=wa();a.target='_blank'});
 }
 const wa=(t='Hello Dhruv Enterprises, I would like to request a quote.')=>`https://wa.me/${cfg.whatsapp}?text=${encodeURIComponent(t)}`;
 
+let fpTimer;
+function initCarousel(){
+ clearInterval(fpTimer);const fp=$('.fp');if(!fp)return;const tr=$('.fp-track',fp);
+ const mobile=()=>matchMedia('(max-width:900px)').matches;
+ const step=()=>{const c=tr.children[0];return c?c.getBoundingClientRect().width+14:0};
+ const go=d=>{if(!mobile())return;const max=tr.scrollWidth-tr.clientWidth;
+  if(d>0&&tr.scrollLeft>=max-4)tr.scrollTo({left:0,behavior:'smooth'});
+  else if(d<0&&tr.scrollLeft<=4)tr.scrollTo({left:max,behavior:'smooth'});
+  else tr.scrollBy({left:d*step(),behavior:'smooth'})};
+ $('.next',fp).onclick=()=>{go(1);restart()};$('.prev',fp).onclick=()=>{go(-1);restart()};
+ const restart=()=>{clearInterval(fpTimer);if(!matchMedia('(prefers-reduced-motion:reduce)').matches)fpTimer=setInterval(()=>go(1),3000)};
+ ['touchstart','pointerenter'].forEach(e=>tr.addEventListener(e,()=>clearInterval(fpTimer),{passive:true}));
+ ['touchend','pointerleave'].forEach(e=>tr.addEventListener(e,restart,{passive:true}));
+ restart();
+}
 function route(){
  const h=location.hash.slice(2)||'';const [pg,id]=h.split('/');
  if(location.hash==='#enq')return $('#enq')?.scrollIntoView({behavior:'smooth'});
@@ -99,38 +115,9 @@ $('#yr').textContent=new Date().getFullYear();
 addEventListener('hashchange',route);
 
 (async()=>{
- route();
-
- const results=await Promise.allSettled([
-  api('/api/products'),
-  api('/api/settings'),
-  api('/api/config')
- ]);
-
- if(results[0].status==='fulfilled')
-  products=results[0].value;
- else
-  console.error('Products API:',results[0].reason);
-
- if(results[1].status==='fulfilled')
-  settings=results[1].value;
- else
-  console.error('Settings API:',results[1].reason);
-
- if(results[2].status==='fulfilled')
-  cfg=results[2].value;
- else
-  console.error('Config API:',results[2].reason);
-
- for(const k of['phone','email','address']){
-  if(settings[k]){
-   const el=$(`footer [data-key=${k}]`);
-   if(el)el.textContent=settings[k];
-  }
- }
-
- if(settings.footerText)
-  $('footer [data-key=footerText]').textContent=settings.footerText;
-
+ try{[products,settings,cfg]=await Promise.all([api('/api/products'),api('/api/settings'),api('/api/config')])}catch(e){console.warn(e)}
+ for(const k of['phone','email','address'])if(settings[k]){const el=$(`footer [data-key=${k}]`);if(el)el.textContent=settings[k]}
+ if(settings.footerText)$('footer [data-key=footerText]').textContent=settings.footerText;
  route();
 })();
+
