@@ -95,3 +95,6 @@ footer form{display:flex;gap:8px}footer input{padding:10px 14px}.social{display:
 @media(max-width:560px){.fgrid,form.f{grid-template-columns:1fr}.chip{display:none}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.rv{opacity:1;transform:none}.hero h1 span b{transform:none}.hero .lead,.hbtns{opacity:1}}
 
+
+.sk .im,.sk h3,.sk p,.sk .tag{background:linear-gradient(90deg,#e8edf3 25%,#f6f8fb 50%,#e8edf3 75%);background-size:200% 100%;animation:shim 1.2s linear infinite;color:transparent;border-radius:8px}
+.sk .tag{width:60%}.sk h3{width:80%;margin-bottom:10px}.sk p{width:100%;height:2.6em}@keyframes shim{to{background-position:-200% 0}}

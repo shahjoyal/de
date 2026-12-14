@@ -21,6 +21,7 @@ const mailer=E.SMTP_HOST?nodemailer.createTransport({host:E.SMTP_HOST,port:+E.SM
 const send=async(to,subject,text)=>{if(!mailer||!to)return;try{await mailer.sendMail({from:E.FROM_EMAIL,to,subject,text})}catch(e){console.error('Mail failed:',e.message)}};
 
 // Public
+app.get(['/api/products','/api/settings','/api/config'],(q,r,n)=>{r.set('Cache-Control','public, s-maxage=60, stale-while-revalidate=600');n()});
 app.get('/api/config',(q,r)=>r.json({whatsapp:E.WHATSAPP_NUMBER||''}));
 app.get('/api/products',wrap(async(q,r)=>r.json(await Product.find().sort({createdAt:-1}))));
 app.get('/api/products/:id',wrap(async(q,r)=>r.json(await Product.findById(q.params.id))));

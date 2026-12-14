@@ -8,6 +8,8 @@ const api=async(u,o)=>{const r=await fetch(u,o);if(!r.ok)throw new Error((await 
 const wave=`<svg class="wave" viewBox="0 0 1440 90" preserveAspectRatio="none"><path fill="#F1F5F9" d="M0 50C200 90 400 0 720 40s560 40 720 10V90H0z"/><path fill="#087E83" d="M0 60C260 20 520 90 800 55s450-20 640 5V90H0z" style="opacity:.25"/></svg>`;
 const applications=[['⚙️','Mould making','Precision moulds for resin, PU, wax and concrete casting.'],['🔌','Electronics','Potting and encapsulation that protects sensitive components.'],['🍽️','Food & kitchenware','Food-grade silicone for baking moulds and utensils.'],['🏭','Industrial parts','Gaskets, seals and soft-touch components.'],['🎨','Art & prototyping','Fast, accurate replicas of detailed originals.'],['🩺','Medical devices','Clean, consistent grades for device manufacturing.']];
 const why=[['✅','Consistent quality','Every batch is tested before it ships.'],['🚚','On-time delivery','Reliable stock and dispatch across India.'],['🧪','Technical support','Datasheets, MSDS and guidance with every order.'],['💰','Fair pricing','Direct supply with transparent quotes.']];
+let loaded=false;const sk=()=>'<div class="card pc sk"><div class="im"></div><div class="tx"><span class="tag">&nbsp;</span><h3>&nbsp;</h3><p>&nbsp;</p></div></div>';
+const feat=()=>products.slice(0,4).map((p,i)=>card(p,i).replace('card pc rv','card pc')).join('');
 const clients=['Client One','Client Two','Client Three','Client Four','Client Five','Client Six','Client Seven','Client Eight'];
 
 const card=(p,i=0)=>`<a class="card pc rv" style="--i:${i}" href="#/product/${p._id}"><div class="im"><img loading="lazy" src="${esc(p.images?.[0]||ph(p._id))}" alt="${esc(p.name)}"></div><div class="tx"><span class="tag">${esc(p.category)}</span><h3>${esc(p.name)}</h3><p>${esc(p.short)}</p><span class="more">View details →</span></div></a>`;
@@ -26,7 +28,7 @@ home(){return`<div class="pt">
  <div class="stats"><div><b data-count="10">0</b>Years of experience</div><div><b data-count="150">0</b>Clients served</div><div><b data-count="25">0</b>Products</div></div></div></div></section>
 <section><div class="wrap"><div class="head rv"><h2>Our applications</h2><p>Where our silicones are used every day.</p></div><div class="grid">${applications.map((a,i)=>`<div class="card rv" style="--i:${i}"><div class="ic">${a[0]}</div><h3>${a[1]}</h3><p>${a[2]}</p></div>`).join('')}</div></div></section>
 <section class="alt"><div class="wrap"><div class="head rv"><h2>Why us?</h2></div><div class="grid">${why.map((a,i)=>`<div class="card rv" style="--i:${i}"><div class="ic">${a[0]}</div><h3>${a[1]}</h3><p>${a[2]}</p></div>`).join('')}</div></div></section>
-<section><div class="wrap"><div class="head rv"><h2>Featured products</h2><p>Click any product for features, datasheet and pack sizes.</p></div><div class="fp"><div class="fp-track">${products.slice(0,4).map((p,i)=>card(p,i).replace('card pc rv','card pc')).join('')}</div><button class="fp-btn prev" aria-label="Previous product">‹</button><button class="fp-btn next" aria-label="Next product">›</button></div>
+<section><div class="wrap"><div class="head rv"><h2>Featured products</h2><p>Click any product for features, datasheet and pack sizes.</p></div><div class="fp"><div class="fp-track">${loaded?feat():[1,2,3,4].map(sk).join('')}</div><button class="fp-btn prev" aria-label="Previous product">‹</button><button class="fp-btn next" aria-label="Next product">›</button></div>
  <p style="margin-top:36px" class="rv"><a class="btn" href="#/products">Explore all products</a></p></div></section>
 <section class="alt"><div class="wrap"><div class="head rv"><h2>Our clients</h2></div></div><div class="marq rv"><div class="track">${[...clients,...clients].map(c=>`<div class="logo">${c}</div>`).join('')}</div></div></section>
 <section><div class="wrap enq"><div class="rv"><h2>Want to enquire something else?</h2><p class="lead" style="margin-top:14px">Share your requirement and our team will reach out to you shortly.</p></div><div class="rv">${enqForm()}</div></div></section>
@@ -34,9 +36,9 @@ home(){return`<div class="pt">
 
 products(){const cats=['All',...new Set(products.map(p=>p.category))];
  return`<div class="pt"><div class="pagehead"><div class="wrap"><h1>Products</h1><p>Silicone rubbers and primers for every process.</p></div></div>
- <section><div class="wrap"><div class="filters">${cats.map((c,i)=>`<button class="${i?'':'on'}" data-cat="${esc(c)}">${esc(c)}</button>`).join('')}</div><div class="grid" id="plist">${products.map(card).join('')}</div></div></section></div>`},
+ <section><div class="wrap"><div class="filters">${cats.map((c,i)=>`<button class="${i?'':'on'}" data-cat="${esc(c)}">${esc(c)}</button>`).join('')}</div><div class="grid" id="plist">${loaded?products.map(card).join(''):[1,2,3,4].map(sk).join('')}</div></div></section></div>`},
 
-product(id){const p=products.find(x=>x._id===id);if(!p)return`<div class="page wrap"><h2>Product not found</h2><a class="btn" href="#/products">Back to products</a></div>`;
+product(id){if(!loaded)return`<div class="pt page"><section><div class="wrap"><div class="grid">${sk()}</div></div></section></div>`;const p=products.find(x=>x._id===id);if(!p)return`<div class="page wrap"><h2>Product not found</h2><a class="btn" href="#/products">Back to products</a></div>`;
  const ims=p.images?.length?p.images:[ph(p._id)];
  return`<div class="pt page"><section style="padding-top:20px"><div class="wrap"><a class="crumb" href="#/products">← Back to products</a><div class="det">
  <div class="gal"><img id="big" src="${esc(ims[0])}" alt="${esc(p.name)}"><div class="thumbs">${ims.map(i=>`<img src="${esc(i)}" alt="" onclick="big.src=this.src">`).join('')}</div></div>
@@ -115,9 +117,12 @@ $('#yr').textContent=new Date().getFullYear();
 addEventListener('hashchange',route);
 
 (async()=>{
- try{[products,settings,cfg]=await Promise.all([api('/api/products'),api('/api/settings'),api('/api/config')])}catch(e){console.warn(e)}
- for(const k of['phone','email','address'])if(settings[k]){const el=$(`footer [data-key=${k}]`);if(el)el.textContent=settings[k]}
- if(settings.footerText)$('footer [data-key=footerText]').textContent=settings.footerText;
  route();
+ try{[products,settings,cfg]=await Promise.all([api('/api/products'),api('/api/settings'),api('/api/config')])}catch(e){console.warn(e)}
+ loaded=true;
+ for(const[k,v]of Object.entries(settings))$$(`[data-key="${k}"]`).forEach(el=>el.textContent=v);
+ const cur=(location.hash.slice(2)||'').split('/')[0];
+ if(cur==='products'||cur==='product')route();
+ else{const tr=$('.fp-track');if(tr){tr.innerHTML=feat();$$('.card',tr).forEach(c=>c.addEventListener('pointermove',e=>{const r=c.getBoundingClientRect();c.style.setProperty('--mx',e.clientX-r.left+'px');c.style.setProperty('--my',e.clientY-r.top+'px')}));initCarousel()}}
+ $('#wa').href=wa();$$('[data-wa]').forEach(x=>x.href=wa());
 })();
-
