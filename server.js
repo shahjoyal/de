@@ -1,5 +1,9 @@
 require('dotenv').config();
-const express=require('express'),mongoose=require('mongoose'),multer=require('multer'),nodemailer=require('nodemailer'),jwt=require('jsonwebtoken');
+const express = require('express');
+const mongoose = require('mongoose');
+const multer = require('multer');
+const nodemailer = require('nodemailer');
+const jwt = require('jsonwebtoken');
 const E=process.env,app=express();
 app.use(express.json());app.use(express.static('public'));
 app.use('/api',async(q,r,n)=>{try{await connect();n()}catch(e){console.error(e);r.status(500).json({error:'Database connection failed: '+e.message})}});

@@ -1,1 +1,1 @@
-{"outputDirectory":"public","rewrites":[{"source":"/api/(.*)","destination":"/api"}]}
+{"framework":null,"buildCommand":null,"outputDirectory":"public","rewrites":[{"source":"/api/(.*)","destination":"/api"}]}
