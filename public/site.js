@@ -105,13 +105,13 @@ function route(){
  if(location.hash==='#enq')return $('#enq')?.scrollIntoView({behavior:'smooth'});
  const name=pages[pg]?pg:'home';app.innerHTML=pages[name](id);
  $$('#links a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#/'+(name==='product'?'products':name==='home'?'':name)));
- closeMenu();window.scrollTo(0,0);bind();
+ closeMenu();window.scrollTo(0,0);document.body.classList.toggle('inner',name!=='home');$('#nav').classList.toggle('solid',name!=='home');bind();
  if(id&&name==='product')$('#wa').href=wa('Hi, I am interested in '+(products.find(p=>p._id===id)?.name||'your products'));else $('#wa').href=wa();
  document.title=(name==='home'?'':name[0].toUpperCase()+name.slice(1)+' | ')+'Dhruv Enterprises';
 }
 const closeMenu=()=>{$('#links').classList.remove('open');$('#burger').classList.remove('open');$('#burger').setAttribute('aria-expanded','false')};
 $('#burger').onclick=()=>{const o=$('#links').classList.toggle('open');$('#burger').classList.toggle('open',o);$('#burger').setAttribute('aria-expanded',o)};
-addEventListener('scroll',()=>{$('#nav').classList.toggle('solid',scrollY>30);const h=document.documentElement;$('#progress').style.width=scrollY/(h.scrollHeight-h.clientHeight)*100+'%'},{passive:true});
+addEventListener('scroll',()=>{$('#nav').classList.toggle('solid',scrollY>30||document.body.classList.contains('inner'));const h=document.documentElement;$('#progress').style.width=scrollY/(h.scrollHeight-h.clientHeight)*100+'%'},{passive:true});
 $('#sub').onsubmit=async e=>{e.preventDefault();try{await api('/api/subscribe',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:$('input',e.target).value})});e.target.reset();$('#subMsg').textContent='Subscribed. Thank you!'}catch(x){$('#subMsg').textContent=x.message}};
 $('#yr').textContent=new Date().getFullYear();
 addEventListener('hashchange',route);
