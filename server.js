@@ -2,6 +2,7 @@ require('dotenv').config();
 const express=require('express'),mongoose=require('mongoose'),multer=require('multer'),nodemailer=require('nodemailer'),jwt=require('jsonwebtoken');
 const E=process.env,app=express();
 app.use(express.json());app.use(express.static('public'));
+app.use('/api',async(q,r,n)=>{try{await connect();n()}catch(e){console.error(e);r.status(500).json({error:'Database connection failed: '+e.message})}});
 
 const Product=mongoose.model('Product',new mongoose.Schema({name:String,category:String,short:String,description:String,
  features:[String],applications:[String],packSizes:[String],price:String,images:[String],datasheet:String,msds:String,featured:Boolean},{timestamps:true}));
@@ -71,10 +72,12 @@ const demo=[
  ['High Tear Strength Silicone','TearMax 60 HT','Tough silicone that survives hundreds of demoulds.'],
  ['Fast Cure Silicone','QuickSet 10 Fast Cure','Demould in 30 minutes. Built for high-volume production.'],
  ['Primers','BondPrime P-100','Primer that bonds silicone to metal, glass and plastics.']];
-mongoose.connect(E.MONGO_URI).then(async()=>{
+let ready;
+function connect(){return ready||(ready=mongoose.connect(E.MONGO_URI).then(async()=>{
  if(!(await Product.countDocuments()))await Product.insertMany(demo.map(([category,name,short],i)=>({category,name,short,
   description:short+' Supplied with a technical datasheet and MSDS. Replace this demo text from the admin panel.',
   features:['Consistent batch quality','Excellent flow and de-airing','Long mould life','Low shrinkage'],
   applications:['Mould making','Electronics potting','Gaskets & seals','Prototyping'],packSizes:['1 kg','5 kg','20 kg'],price:'On request',images:[img('dhruv'+i)],featured:i<3})));
- app.listen(E.PORT||3000,()=>console.log('Running on http://localhost:'+(E.PORT||3000)));
-}).catch(e=>console.error('Mongo connection failed:',e.message));
+}).catch(e=>{ready=null;throw e}))}
+if(require.main===module)app.listen(E.PORT||3000,()=>console.log('Running on http://localhost:'+(E.PORT||3000)));
+module.exports=app;
